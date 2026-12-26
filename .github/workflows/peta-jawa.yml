@@ -1,0 +1,28 @@
+name: Peta Jawa
+on:
+  workflow_dispatch:
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Siapkan Osmosis
+        run: |
+          mkdir -p osmosis ~/.openstreetmap/osmosis/plugins
+          curl -fL https://github.com/openstreetmap/osmosis/releases/download/0.49.2/osmosis-0.49.2.tar | tar -x -C osmosis
+          curl -fL -o ~/.openstreetmap/osmosis/plugins/mapwriter.jar https://repo1.maven.org/maven2/org/mapsforge/mapsforge-map-writer/0.20.0/mapsforge-map-writer-0.20.0-jar-with-dependencies.jar
+      - name: Download data Jawa
+        run: curl -fL -o jawa.osm.pbf https://download.geofabrik.de/asia/indonesia/java-latest.osm.pbf
+      - name: Konversi ke .map
+        env:
+          JAVACMD_OPTIONS: -Xmx12g
+        run: |
+          OSM=$(find osmosis -type f -name osmosis -path '*bin*' | head -1)
+          bash "$OSM" --rb file=jawa.osm.pbf --mw file=jawa.map type=hd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peta-jawa
+          path: jawa.map
